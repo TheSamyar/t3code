@@ -60,11 +60,11 @@ async function refresh(key, socket, action = "status") {
           ? "Browser private"
           : Date.now() - requested < 20000
             ? "In Chrome, click Share with agents, then Allow."
-            : "Still private. In Chrome, open Extensions → T3 · Server browser sharing.");
+            : "Still private. In Chrome, open Extensions → Server browser sharing for T3 Code.");
   } catch {
     if (channel !== socket) return;
     if (action === "request")
-      shareError = "Open Chrome’s Extensions menu → T3 · Server browser sharing.";
+      shareError = "Open Chrome’s Extensions menu → Server browser sharing for T3 Code.";
     if (action === "stop") shareError = "Couldn’t stop sharing. Try again.";
     sharing.textContent = shareError || "Reconnect to check sharing";
   } finally {

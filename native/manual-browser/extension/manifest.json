@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "T3 \u00b7 Server browser sharing",
-  "version": "2.2.0",
+  "name": "Server browser sharing for T3 Code (unofficial)",
+  "version": "2.2.1",
   "description": "Share separate tabs in this dedicated browser with local T3 agents until you stop sharing.",
   "permissions": ["scripting", "nativeMessaging", "storage"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],

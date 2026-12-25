@@ -35,7 +35,8 @@ const notFound = (method: string, path: string) =>
  * A French-locale Ubuntu host with the browser installed and a system font: either the userns
  * restriction on, or the restriction off and the browser missing libasound.
  */
-const runSetupAsRoot = (input: {
+const runBrowserCommand = (input: {
+  readonly manual?: boolean;
   readonly profile: string | undefined;
   readonly missingAudioLibrary?: boolean;
 }) => {
@@ -106,12 +107,11 @@ const runSetupAsRoot = (input: {
     }),
   );
   return Effect.gen(function* () {
-    yield* Command.runWith(browserCommand, { version: packageJson.version })([
-      "setup",
-      "--base-dir",
-      "/home/me/.t3",
-    ]);
+    yield* Command.runWith(browserCommand, { version: packageJson.version })(
+      input.manual ? ["manual"] : ["setup", "--base-dir", "/home/me/.t3"],
+    );
     return {
+      commands,
       output: (yield* TestConsole.logLines).join("\n"),
       profile: files.get(PreviewBrowserHost.APPARMOR_PROFILE_PATH),
       loads: commands.filter((command) => command.startsWith("apparmor_parser")),
@@ -150,7 +150,7 @@ it.effect.each([
   },
 ])("t3 browser setup as root $label", (input) =>
   Effect.gen(function* () {
-    const result = yield* runSetupAsRoot({ profile: input.profile });
+    const result = yield* runBrowserCommand({ profile: input.profile });
     expect(result.loads).toEqual([LOAD]);
     expect(result.profile).toBe(input.written);
     expect(result.output).toContain(input.said);
@@ -160,7 +160,7 @@ it.effect.each([
 
 it.effect("t3 browser setup asks apt once, only about libraries with a t64 alternative", () =>
   Effect.gen(function* () {
-    const result = yield* runSetupAsRoot({
+    const result = yield* runBrowserCommand({
       profile: PreviewBrowserHost.APPARMOR_PROFILE,
       missingAudioLibrary: true,
     });
@@ -170,6 +170,15 @@ it.effect("t3 browser setup asks apt once, only about libraries with a t64 alter
         .join(" ")}`,
     ]);
     expect(result.audioPackages).toEqual(["libasound2"]);
+  }),
+);
+
+it.effect("manual prints the loopback address without opening an agent tab", () =>
+  Effect.gen(function* () {
+    const result = yield* runBrowserCommand({ profile: undefined, manual: true });
+    expect(result.commands).toEqual(["systemctl is-active --quiet t3-manual-browser.socket"]);
+    expect(result.output).toContain("http://localhost:17940/");
+    expect(result.output).toContain("Open on this device");
   }),
 );
 
