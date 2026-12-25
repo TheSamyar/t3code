@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "T3 · Server browser sharing",
+  "version": "2.1.0",
+  "description": "Share separate tabs in this dedicated browser with local T3 agents until you stop sharing.",
+  "permissions": ["scripting", "nativeMessaging", "storage"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": { "service_worker": "worker.js" },
+  "action": { "default_title": "Start or stop T3 browser sharing" },
+  "commands": { "_execute_action": { "suggested_key": { "default": "Alt+Shift+Y" } } }
+}

@@ -1,0 +1,9 @@
+[Unit]
+Description=T3 manual browser (local tunnel only)
+
+[Socket]
+ListenStream=127.0.0.1:17940
+NoDelay=yes
+
+[Install]
+WantedBy=sockets.target

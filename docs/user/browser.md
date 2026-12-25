@@ -10,6 +10,18 @@ T3 Code includes a built-in preview browser beside your conversation so you and 
 - **Default browser (macOS)**: You can set the desktop app as your [default web browser](./default-browser.md).
 - **From the terminal**: On Linux hosts, pages that commands in a thread's terminal open, like sign-in links, can open as tabs here. On the desktop app this follows **Open links in** ([details](./terminal.md#links-that-open-a-browser)).
 
+## Manual mode on Linux
+
+If your host has the [manual browser service](../../native/manual-browser/README.md), run `t3 browser manual` in the server terminal. The command checks the service and prints its local link. Keep using the regular Browser panel for agent work.
+
+- On a phone, long-press the [manual browser link](http://localhost:17940/) in T3 chat and choose **Open on this device**.
+- On desktop, forward port 17940 from your T3 environment and open the forwarded address in your own browser.
+- On web, use a private SSH port forward to the server's loopback port 17940.
+
+Use your manual browser password to unlock Chrome. Keep sign-ins outside agent tabs. Choose **Keyboard** for touch input and **Disconnect** when finished. Chrome runs on the server with its own persistent profile.
+
+Choose **Share browser**, confirm and allow Chrome’s website permission. This choice lasts across sites, disconnects and restarts until you select **Stop sharing**. Each connected agent gets a separate background tab. All projects and processes running as the T3 server user share the same website sign-ins and account limits. Agents can visit websites, load a copy of the foreground page, read text, follow supported links and run searches. Use `research_close` to close just one agent’s tab. Searches may consume credits. Use this dedicated profile only for sites you intend to share. Common sign-in and verification screens pause access. Site logins may still expire.
+
 ## Profiles, viewports, and settings
 
 Configure defaults in **Settings → Browser**:

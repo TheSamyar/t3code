@@ -396,7 +396,35 @@ const browserOpenCommand = Command.make("open", {
   ),
 );
 
+// The unlock page belongs on the user's own device. Never pass its credentials
+// through a server preview, an agent tool call, or a thread's terminal history.
+const browserManualCommand = Command.make("manual").pipe(
+  Command.withDescription(
+    "Connect to the private, human-operated Chrome profile on this Linux host.",
+  ),
+  Command.withHandler(() =>
+    Effect.gen(function* () {
+      if ((yield* HostProcess.Platform) !== "linux") {
+        return yield* new BrowserSetupStepError({
+          step: "open manual mode",
+          detail: "Run this command on the Linux server that hosts Chrome.",
+        });
+      }
+      yield* runStep(
+        "open manual mode (install and enable the Linux manual browser service first)",
+        "systemctl",
+        ["is-active", "--quiet", "t3-manual-browser.socket"],
+      );
+      yield* Console.log(
+        "Manual mode · http://localhost:17940/\n" +
+          "On mobile, use Open on this device. On desktop, forward port 17940 and open it in your own browser.\n" +
+          "Enter your separate browser password there. Disconnect to lock the session.",
+      );
+    }),
+  ),
+);
+
 export const browserCommand = Command.make("browser").pipe(
   Command.withDescription("Open pages in T3's browser and set it up on this host."),
-  Command.withSubcommands([browserSetupCommand, browserOpenCommand]),
+  Command.withSubcommands([browserSetupCommand, browserOpenCommand, browserManualCommand]),
 );

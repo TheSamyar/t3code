@@ -1,0 +1,7 @@
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+  <applications>
+    <application class="Google-chrome" type="normal">
+      <decor>no</decor><maximized>yes</maximized>
+    </application>
+  </applications>
+</openbox_config>

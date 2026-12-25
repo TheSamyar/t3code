@@ -1,0 +1,19 @@
+#!/bin/bash
+# Run as a regular user. Keep the signing key outside the checkout.
+set -euo pipefail
+umask 077
+out=$(realpath "$1")
+mkdir -p "$out"
+cd "$(dirname "$0")"
+cp -r extension "$out/"
+args=()
+if test -f "$out/extension.pem"; then args+=(--pack-extension-key="$out/extension.pem"); fi
+/usr/bin/google-chrome-stable --user-data-dir="$out/package-profile" --pack-extension="$out/extension" "${args[@]}"
+id=$(openssl pkey -in "$out/extension.pem" -pubout -outform DER | sha256sum | cut -c1-32 | tr '0-9a-f' 'a-p')
+version=$(/usr/bin/python3 -c 'import json;print(json.load(open("extension/manifest.json"))["version"])')
+cat > "$out/$id.json" <<JSON
+{"external_crx":"/usr/local/lib/t3-manual-browser/extension.crx","external_version":"$version"}
+JSON
+cat > "$out/local.t3.research.json" <<JSON
+{"name":"local.t3.research","type":"stdio","description":"Local T3 tab handoff","path":"/usr/local/lib/t3-manual-browser/agent_host.py","allowed_origins":["chrome-extension://$id/"]}
+JSON

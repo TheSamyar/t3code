@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <title>Manual browser · T3</title>
+    <link rel="stylesheet" href="/assets/manual.css" />
+    <script type="module" src="/assets/manual.js"></script>
+  </head>
+  <body>
+    <main id="gate">
+      <form id="unlock">
+        <span class="brand"><b>T3</b> Server browser</span>
+        <h1>Manual mode</h1>
+        <p>
+          Use <strong>Open on this device</strong> in T3 or a private port forward. Keep this
+          session outside agent tabs.
+        </p>
+        <label for="password">Manual browser password</label>
+        <input
+          id="password"
+          required
+          type="password"
+          autocomplete="off"
+          maxlength="256"
+          placeholder="Enter your separate password"
+        />
+        <button id="submit" type="submit">Open Chrome</button>
+        <p role="status" id="status">Sign in to websites only inside Chrome.</p>
+      </form>
+    </main>
+    <section id="session" hidden>
+      <header>
+        <span class="brand"><b>T3</b> Manual</span>
+        <button id="keys">Keyboard</button>
+        <button id="enter">Enter</button>
+        <button id="disconnect">Disconnect</button>
+      </header>
+      <div id="handoff">
+        <span id="sharing" role="status">Checking access…</span>
+        <button id="share" disabled>Share browser</button>
+      </div>
+      <div id="display"></div>
+      <input
+        id="keyboard"
+        aria-label="Remote keyboard"
+        type="password"
+        autocomplete="off"
+        inputmode="text"
+        autocapitalize="off"
+        autocorrect="off"
+        spellcheck="false"
+      />
+    </section>
+  </body>
+</html>

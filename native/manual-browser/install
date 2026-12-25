@@ -1,0 +1,32 @@
+#!/bin/bash
+# Linux bootstrap for the source build. Run as root with a verified noVNC package.
+set -euo pipefail
+cd "$(dirname "$0")"
+viewer=$(realpath "$1")
+pack=$(realpath "$2")
+actor=${SUDO_UID:?Run via sudo from the T3 account}
+test "$actor" -ne 0
+test -f "$viewer/core/rfb.js"
+test "$(id -u)" = 0
+test -x /usr/bin/google-chrome-stable
+test -x /usr/bin/Xtigervnc
+/usr/bin/python3 -I -c 'import aiohttp, argon2'
+if ! id -u t3-manual > /dev/null 2>&1; then
+    useradd --system --user-group --home-dir /var/lib/t3-manual-browser --shell /usr/sbin/nologin t3-manual
+fi
+test "$(getent passwd t3-manual | cut -d: -f6,7)" = /var/lib/t3-manual-browser:/usr/sbin/nologin
+root=/usr/local/lib/t3-manual-browser
+install -d -m 0755 "$root/assets/novnc"
+install -d -m 0755 "$root/extensions" "$root/messaging" /usr/share/google-chrome/extensions /etc/opt/chrome/native-messaging-hosts
+install -m 0644 "$pack"/????????????????????????????????.json "$root/extensions/"
+install -m 0644 "$pack"/local.t3.research.json "$root/messaging/"
+install -m 0644 "$pack/extension.crx" "$root/"
+install -m 0755 agent_host.py agent.py "$root/"
+printf '%s\n' "$actor" > "$root/agent-uid"
+install -m 0644 index.html gateway.py openbox.xml "$root"
+install -m 0644 assets/manual.{css,js} "$root/assets/"
+cp -R "$viewer"/{core,vendor,LICENSE.txt} "$root/assets/novnc/"
+chown -R root:root "$root"
+chmod -R u=rwX,go=rX "$root"
+install -m 0644 t3-manual-browser.{service,socket} /etc/systemd/system/
+systemctl daemon-reload
