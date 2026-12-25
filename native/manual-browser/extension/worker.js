@@ -30,7 +30,7 @@ function research(command) {
       return false;
     }
     if (
-      /(?:^|[\/#_-])(?:users?\/sign|sign[-_]?in|sign[-_]?up|log[-_]?in|log[-_]?out|auth|oauth2?|sso|register|passwords?|passkeys?|access|accounts?|admin|settings|billing|checkout|payments?|api|invite|verify|verification|mfa|otp|2fa|challenge|security|profile|tokens?|secrets?|credentials?|recovery|wallet|banking|private[-_]?key|api[-_]?keys?)(?:$|[\/#?_-])/i.test(
+      /(?:^|[/#_-])(?:users?\/sign|sign[-_]?in|sign[-_]?up|log[-_]?in|log[-_]?out|auth|oauth2?|sso|register|passwords?|passkeys?|access|accounts?|admin|settings|billing|checkout|payments?|api|invite|verify|verification|mfa|otp|2fa|challenge|security|profile|tokens?|secrets?|credentials?|recovery|wallet|banking|private[-_]?key|api[-_]?keys?)(?:$|[/#?_-])/i.test(
         path,
       )
     )
@@ -259,6 +259,12 @@ async function route(command, current) {
   return { error: "Page loading. Retry research_read." };
 }
 
+function sendReply(connection, requestId, result) {
+  // Chrome native messaging ports take a single JSON message.
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin
+  connection.postMessage({ requestId, result });
+}
+
 async function stop(requestId) {
   generation++;
   const prior = port;
@@ -267,7 +273,7 @@ async function stop(requestId) {
   await chrome.action.setBadgeText({ text: "" });
   await chrome.permissions.remove(sites);
   await Promise.all([...tabs.keys()].map(release));
-  if (requestId !== undefined && prior) prior.postMessage({ requestId, result: { stopped: true } });
+  if (requestId !== undefined && prior) sendReply(prior, requestId, { stopped: true });
   else prior?.disconnect();
 }
 
@@ -308,7 +314,7 @@ async function connect() {
         busy.delete(owner);
       }
     }
-    if (port === host && current === generation) host.postMessage({ requestId, result });
+    if (port === host && current === generation) sendReply(host, requestId, result);
   });
   chrome.action.setBadgeText({ text: "ON" });
 }
