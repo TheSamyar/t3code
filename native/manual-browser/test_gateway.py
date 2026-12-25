@@ -54,6 +54,28 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
             await first.send_str("cancel")
             await first.close()
 
+    async def test_only_an_authenticated_viewer_can_request_the_consent_page(self):
+        with patch.object(gateway.Desktop, "start"), \
+             patch.object(gateway.Desktop, "open_share_page") as launch, \
+             patch.object(gateway, "sharing", return_value=False) as shared:
+            path = "/sharing/request"
+            headers = {"Origin": self.origin}
+            self.assertEqual((await self.client.post(path, headers=headers)).status, 403)
+            ws = await self.client.ws_connect("/screen", origin=self.origin)
+            await ws.send_str(self.password)
+            headers["Authorization"] = (await ws.receive_str()).split(" ")[1]
+            bad = dict(headers, Origin="https://example.org")
+            self.assertEqual((await self.client.post(path, headers=bad)).status, 403)
+            launch.assert_not_awaited()
+            response = await self.client.post(path, headers=headers)
+            self.assertEqual(await response.json(), {"shared": False})
+            shared.return_value = True
+            response = await self.client.post(path, headers=headers)
+            self.assertEqual(await response.json(), {"shared": True})
+            launch.assert_awaited_once()
+            await ws.send_str("cancel")
+            await ws.close()
+
     async def test_disconnect_preserves_an_active_grant(self):
         desktop = gateway.Desktop()
         with patch.object(gateway, "sharing", return_value=True), \

@@ -29,57 +29,66 @@ let remote;
 let channel;
 let poll;
 let shared = false;
-let stopSharing;
-let requested = false;
+let changeSharing;
+let requested = 0;
+let pending = false;
+let shareError = "";
 const share = byId("share");
 const sharing = byId("sharing");
-async function refresh(key, socket, method = "GET") {
+async function refresh(key, socket, action = "status") {
+  if (pending && action === "status") return;
+  const method = action === "status" ? "GET" : "POST";
   try {
-    const reply = await fetch("/sharing", {
+    const reply = await fetch(action === "request" ? "/sharing/request" : "/sharing", {
       method,
       headers: { Authorization: key },
       cache: "no-store",
     });
     if (!reply.ok) throw new Error("Sharing unavailable");
     const state = await reply.json();
-    if (channel !== socket) return;
+    if (channel !== socket || (pending && action === "status")) return;
+    if (shared !== state.shared || action !== "status") shareError = "";
     shared = state.shared === true;
-    if (shared) requested = false;
-    share.textContent = shared ? "Stop sharing" : "Share browser";
-    share.disabled = false;
-    sharing.textContent = shared
-      ? "Sharing agent tabs · Until stopped"
-      : requested
-        ? "Check Chrome’s permission prompt"
-        : "Browser private";
+    if (shared || action === "stop") requested = 0;
+    else if (action === "request") requested = Date.now();
+    share.textContent = shared ? "Stop sharing" : requested ? "Reopen setup" : "Share browser";
+    sharing.textContent =
+      shareError ||
+      (shared
+        ? "Sharing agent tabs · Until stopped"
+        : !requested
+          ? "Browser private"
+          : Date.now() - requested < 20000
+            ? "In Chrome, click Share with agents, then Allow."
+            : "Still private. In Chrome, open Extensions → T3 · Server browser sharing.");
   } catch {
-    if (channel === socket) sharing.textContent = "Reconnect to check sharing";
+    if (channel !== socket) return;
+    if (action === "request")
+      shareError = "Open Chrome’s Extensions menu → T3 · Server browser sharing.";
+    if (action === "stop") shareError = "Couldn’t stop sharing. Try again.";
+    sharing.textContent = shareError || "Reconnect to check sharing";
+  } finally {
+    if (channel === socket) {
+      if (action !== "status") pending = false;
+      share.disabled = pending;
+    }
   }
 }
 share.onclick = () => {
-  if (!remote || share.disabled) return;
-  if (
-    !shared &&
-    !confirm(
-      "Share this server browser until you stop it? All projects and processes on the T3 Linux account can use separate tabs with the same sign-ins, copy the current web page, follow links and run searches. This continues after disconnect and restart. Keep private pages out of this browser.",
-    )
-  )
-    return;
+  if (!remote || share.disabled || !changeSharing) return;
+  pending = true;
   share.disabled = true;
-  sharing.textContent = shared ? "Stopping…" : "Checking access…";
-  if (shared) return stopSharing();
-  requested = true;
-  remote.sendKey(0xffe9, "AltLeft", true);
-  remote.sendKey(0xffe1, "ShiftLeft", true);
-  remote.sendKey(0x0059, "KeyY");
-  remote.sendKey(0xffe1, "ShiftLeft", false);
-  remote.sendKey(0xffe9, "AltLeft", false);
+  sharing.textContent = shared ? "Stopping…" : "Opening Chrome’s sharing page…";
+  changeSharing(shared ? "stop" : "request");
 };
 
 function lock(message) {
   clearInterval(poll);
-  stopSharing = undefined;
-  requested = false;
+  changeSharing = undefined;
+  requested = 0;
+  shareError = "";
+  pending = false;
+  shared = false;
   share.disabled = true;
   remote?.disconnect();
   remote = undefined;
@@ -127,7 +136,7 @@ byId("unlock").onsubmit = (event) => {
         if (channel === socket) lock("Disconnected. Unlock to reconnect.");
       });
       const key = event.data.slice(6);
-      stopSharing = () => refresh(key, socket, "POST");
+      changeSharing = (action) => refresh(key, socket, action);
       remote.addEventListener("connect", () => {
         refresh(key, socket);
         poll = setInterval(() => refresh(key, socket), 2000);

@@ -32,7 +32,7 @@ The noVNC version is pinned because the portrait layout extends its screen sizin
 
 ## Share the server browser
 
-Choose **Share browser** and approve Chrome’s site permission in this dedicated profile. The browser stays available across sites, viewer disconnects and service restarts until you choose **Stop sharing** or run `research_stop`. The viewer itself still locks after 15 idle minutes. Unlocking the viewer and sharing the browser are independent. A private file tells the gateway whether to launch Chrome on startup. Only the Chrome extension can grant agent access. It checks its saved opt-in and Chrome permissions before connecting.
+Choose **Share browser**, select **Share with agents** in the new Chrome tab and choose **Allow** if Chrome asks. Wait for **Sharing agent tabs** before disconnecting. The browser stays available across sites, viewer disconnects and service restarts until you choose **Stop sharing** or run `research_stop`. The viewer itself still locks after 15 idle minutes. Unlocking the viewer and sharing the browser are independent. A private file tells the gateway whether to launch Chrome on startup. Only the Chrome extension can grant agent access. It checks its saved opt-in and Chrome permissions before connecting.
 
 Use this profile only for sites you intend to share. All projects share the same sign-ins, account state and usage limits. Each connected agent can navigate, read page text, follow supported same-site links and run searches in its own background tab. Searches may spend credits. The tool filters common login, payment, verification, private-network and browser-internal pages. Heuristics can miss sensitive information. Stop sharing before working on anything private. Site sessions can expire separately.
 

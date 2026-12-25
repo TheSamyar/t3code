@@ -143,7 +143,7 @@ test("parallel agents never steer another agent or the viewer", async () => {
   const chrome = {
     action: { onClicked: listener },
     permissions: { onRemoved: listener },
-    runtime: { onStartup: listener, onInstalled: listener },
+    runtime: { onStartup: listener, onInstalled: listener, onMessage: listener },
     scripting: {
       async executeScript({ target, args: [command] }) {
         const url = pages.get(target.tabId);
@@ -191,4 +191,47 @@ test("parallel agents never steer another agent or the viewer", async () => {
   assert.equal((await send("b", "read")).site, "example.net");
   assert.equal(pages.get(1), "https://example.com/");
   assert.equal(pages.size, 3);
+});
+
+test("only the extension approval page can start sharing and needs Chrome permission", async () => {
+  let handler;
+  let granted = false;
+  let shared = false;
+  const url = "chrome-extension://test/share.html";
+  const listener = { addListener() {} };
+  const chrome = {
+    action: { onClicked: listener, setBadgeText() {} },
+    tabs: { onRemoved: listener },
+    permissions: { onRemoved: listener, contains: async () => granted },
+    storage: {
+      local: {
+        get: async () => ({ shared }),
+        set: async (state) => {
+          shared = state.shared;
+        },
+      },
+    },
+    runtime: {
+      id: "test",
+      getURL: () => url,
+      onStartup: listener,
+      onInstalled: listener,
+      onMessage: {
+        addListener(fn) {
+          handler = fn;
+        },
+      },
+      connectNative: () => ({ onDisconnect: listener, onMessage: listener }),
+    },
+  };
+  runInNewContext(source, { chrome, URL });
+  const message = { op: "startSharing" };
+  assert.equal(handler(message, { id: "test", url: "https://example.com/" }, assert.fail), false);
+  assert.equal(handler(message, { id: "other", url }, assert.fail), false);
+  const approve = () => new Promise((resolve) => handler(message, { id: "test", url }, resolve));
+  assert.equal((await approve()).started, false);
+  assert.equal(shared, false);
+  granted = true;
+  assert.equal((await approve()).started, true);
+  assert.equal(shared, true);
 });

@@ -313,12 +313,33 @@ async function connect() {
   chrome.action.setBadgeText({ text: "ON" });
 }
 
+async function startSharing() {
+  if (!(await chrome.permissions.contains(sites))) return false;
+  await chrome.storage.local.set({ shared: true });
+  await connect();
+  return !!port;
+}
+
+// The viewer can open the page. Only a user gesture in Chrome can grant access.
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (
+    message?.op !== "startSharing" ||
+    sender.id !== chrome.runtime.id ||
+    sender.url !== chrome.runtime.getURL("share.html")
+  )
+    return false;
+  startSharing().then(
+    (started) => reply({ started }),
+    () => reply({ started: false }),
+  );
+  return true;
+});
+
 chrome.action.onClicked.addListener(async () => {
   if (port) return stop();
   // Chrome owns the permission dialog. No website or MCP call can grant access.
   if (!(await chrome.permissions.request(sites))) return;
-  await chrome.storage.local.set({ shared: true });
-  await connect();
+  await startSharing();
 });
 chrome.permissions.onRemoved.addListener(async () => {
   if (port && !(await chrome.permissions.contains(sites))) await stop();

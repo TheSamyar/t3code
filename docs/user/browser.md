@@ -20,7 +20,7 @@ If your host has the [manual browser service](../../native/manual-browser/README
 
 Use your manual browser password to unlock Chrome. Keep sign-ins outside agent tabs. Choose **Keyboard** for touch input and **Disconnect** when finished. Chrome runs on the server with its own persistent profile.
 
-Choose **Share browser**, confirm and allow Chrome’s website permission. This choice lasts across sites, disconnects and restarts until you select **Stop sharing**. Each connected agent gets a separate background tab. All projects and processes running as the T3 server user share the same website sign-ins and account limits. Agents can visit websites, load a copy of the foreground page, read text, follow supported links and run searches. Use `research_close` to close just one agent’s tab. Searches may consume credits. Use this dedicated profile only for sites you intend to share. Common sign-in and verification screens pause access. Site logins may still expire.
+Choose **Share browser**, then **Share with agents** in the new Chrome tab. If Chrome asks, choose **Allow**. Wait for **Sharing agent tabs** before disconnecting. This choice lasts across sites, disconnects and restarts until you select **Stop sharing**. Each connected agent gets a separate background tab. All projects and processes running as the T3 server user share the same website sign-ins and account limits. Agents can visit websites, load a copy of the foreground page, read text, follow supported links and run searches. Use `research_close` to close just one agent’s tab. Searches may consume credits. Use this dedicated profile only for sites you intend to share. Common sign-in and verification screens pause access. Site logins may still expire.
 
 ## Profiles, viewports, and settings
 

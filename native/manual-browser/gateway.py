@@ -1,5 +1,6 @@
 """Private manual Chrome for the T3 localhost tunnel. No WebDriver or debugging port."""
 import asyncio
+import json
 import os
 import re
 import secrets
@@ -21,6 +22,11 @@ MARKER = RUNTIME / "sharing"
 
 RESUME = Path.home() / ".t3-browser-resume"
 ADDRESS = b"\0t3.research.v3." + RUNTIME.name.encode()
+
+
+def restore_session():
+    # A service upgrade can restore open windows without granting any access.
+    return RESUME.is_file() or os.environ.get("T3_MANUAL_RESTORE") == "1"
 
 
 def sharing():
@@ -110,8 +116,30 @@ class Desktop:
                     await asyncio.sleep(.05)
             await spawn("/usr/bin/openbox", "--config-file", str(ROOT / "openbox.xml"))
             await spawn("/usr/bin/google-chrome-stable", "--no-first-run", "--no-default-browser-check",
-                        "--start-maximized", "--restore-last-session" if RESUME.is_file() else
+                        "--start-maximized", "--restore-last-session" if restore_session() else
                         "about:blank")
+
+    async def open_share_page(self):
+        # Only a fixed, installed extension URL can be opened by the viewer.
+        manifest = ROOT / "messaging" / "local.t3.research.json"
+        origin, = json.loads(manifest.read_text())["allowed_origins"]
+        if not re.fullmatch(r"chrome-extension://[a-p]{32}/", origin):
+            raise ValueError("Invalid extension origin")
+        async with self.lock:
+            if not self.connected or not self.children or self.children[-1].returncode is not None:
+                raise RuntimeError("Chrome is not running")
+            env = {k: os.environ[k] for k in ("HOME", "PATH", "LANG") if k in os.environ}
+            env.update(DISPLAY=DISPLAY, XAUTHORITY=str(RUNTIME / "Xauthority"), XDG_RUNTIME_DIR=str(RUNTIME))
+            proc = await asyncio.create_subprocess_exec(
+                "/usr/bin/google-chrome-stable", "--new-tab", origin + "share.html",
+                env=env, stdin=asyncio.subprocess.DEVNULL,
+                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+            try:
+                if await asyncio.wait_for(proc.wait(), 4) != 0:
+                    raise RuntimeError("Chrome did not open the sharing page")
+            except asyncio.TimeoutError:
+                await stop(proc)
+                raise
 
     def idle(self, delay=90):
         self.connected = False
@@ -161,9 +189,18 @@ def create_app(digest):
     async def share_status(request):
         if not view_key or not secrets.compare_digest(request.headers.get("Authorization", ""), view_key):
             raise web.HTTPForbidden()
-        if request.method == "POST" and sharing():
+        if request.method == "POST":
             if request.headers.get("Origin") != f"http://{request.host}":
                 raise web.HTTPForbidden()
+            if request.path == "/sharing/request":
+                if not sharing():
+                    try:
+                        await desktop.open_share_page()
+                    except (OSError, ValueError, KeyError, RuntimeError) as exc:
+                        raise web.HTTPServiceUnavailable() from exc
+                return web.json_response({"shared": sharing()}, headers=HEADERS)
+            if not sharing():
+                return web.json_response({"shared": False}, headers=HEADERS)
             try:
                 async with asyncio.timeout(4):
                     reader, writer = await asyncio.open_unix_connection(ADDRESS)
@@ -230,7 +267,7 @@ def create_app(digest):
     async def resume(app):
         # This flag only starts Chrome. The extension independently checks both
         # its saved opt-in and Chrome host permissions before it opens the bridge.
-        if RESUME.is_file():
+        if restore_session():
             await desktop.start()
             desktop.idle()
 
@@ -244,6 +281,7 @@ def create_app(digest):
     app.router.add_get("/screen", connect)
     app.router.add_get("/sharing", share_status)
     app.router.add_post("/sharing", share_status)
+    app.router.add_post("/sharing/request", share_status)
     app.router.add_static("/assets/", ROOT / "assets")
     app.on_startup.append(resume)
     app.on_cleanup.append(cleanup)

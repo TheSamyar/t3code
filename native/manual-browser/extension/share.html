@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Share this browser with T3 agents</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font:
+          18px/1.5 system-ui,
+          sans-serif;
+        color: #faf6f9;
+        background: #131216;
+      }
+      body {
+        margin: 0;
+        display: grid;
+        min-height: 100vh;
+        place-items: center;
+      }
+      main {
+        max-width: 33rem;
+        padding: 1.5rem;
+      }
+      h1 {
+        font-size: 1.55rem;
+        line-height: 1.25;
+        margin: 0 0 1rem;
+      }
+      p {
+        color: #d6d1da;
+      }
+      button {
+        border: none;
+        border-radius: 0.55rem;
+        padding: 0.7rem 1rem;
+        font: inherit;
+        font-weight: 650;
+        cursor: pointer;
+        color: #441934;
+        background: #f6dfec;
+      }
+      button:disabled {
+        opacity: 0.65;
+      }
+      #cancel {
+        color: #faf6f9;
+        background: #302e35;
+      }
+      #status {
+        margin-bottom: 0;
+        color: #edcde1;
+      }
+    </style>
+    <script src="share.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>Share this browser with T3 agents?</h1>
+      <p>
+        Agents in every project and other processes on the T3 server account can use your sign-ins,
+        read pages, follow links and run searches in separate tabs.
+      </p>
+      <p>
+        Access continues after disconnects and restarts until you choose
+        <strong>Stop sharing</strong>. Keep private pages out of this profile.
+      </p>
+      <button id="allow">Share with agents</button>
+      <button id="cancel">Cancel</button>
+      <p id="status" role="status">If Chrome asks for website access, choose Allow to continue.</p>
+    </main>
+  </body>
+</html>
